@@ -1,0 +1,29 @@
+#!/usr/bin/env ruby
+require_relative "../shared/boot"
+require "active_record"
+require "securerandom"
+
+Dir.chdir(File.expand_path("../shared", __dir__))
+ActiveRecord::Base.establish_connection(adapter: "postgresql", database: "postgres")
+ActiveRecord::Migration.verbose = false
+ActiveRecord::Base.transaction do
+  db = ActiveRecord::Base.connection
+  schema = "museum_#{SecureRandom.hex(6)}"
+  db.create_schema(schema)
+  db.schema_search_path = schema
+  migrations = db.pool.migration_context
+  versions = migrations.migrations
+  raise "Missing migration" unless versions.map(&:version) == (1..Dir["history/*.sql"].size).to_a && versions.any?
+
+  puts "version,name,tables,original_cents"
+  versions.each do |migration|
+    migrations.up(migration.version)
+    result = db.execute(File.read("history/#{migration.version}.sql"))
+    raise "Failed #{migration.name}" unless [true, "t"].include?(result.first.fetch("ok"))
+    amount = db.select_value("SELECT amount_cents FROM charges JOIN rentals ON rental_id = rentals.id WHERE rentals.id = 1")
+    raise "Lost original receipt" unless amount == 3750
+    tables = db.tables.excluding("ar_internal_metadata", "schema_migrations")
+    puts [migration.version, migration.name, tables.size, amount].join(",")
+  end
+  raise ActiveRecord::Rollback
+end

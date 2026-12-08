@@ -1,0 +1,7 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")/.."
+if docker info --format "{{json .SecurityOptions}}" | grep -q rootless; then
+  exec docker compose run --rm -T lab "$@"
+fi
+exec docker compose run --rm -T -u "$(id -u):$(id -g)" lab "$@"

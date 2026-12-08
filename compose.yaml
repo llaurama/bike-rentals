@@ -1,0 +1,35 @@
+name: bike-rentals-lab
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_PASSWORD: rentals
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 1s
+      timeout: 3s
+      retries: 30
+  redis:
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 1s
+      timeout: 3s
+      retries: 30
+  lab:
+    image: ruby:3.4
+    working_dir: /lab
+    volumes: [".:/lab"]
+    environment:
+      BUNDLE_PATH: /lab/vendor/bundle
+      BUNDLE_APP_CONFIG: /tmp/bundle
+      HOME: /tmp
+      PGHOST: postgres
+      PGUSER: postgres
+      PGPASSWORD: rentals
+      REDIS_URL: redis://redis:6379/0
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
