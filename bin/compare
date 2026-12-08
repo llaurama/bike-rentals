@@ -2,7 +2,7 @@
 require "open3"
 
 Dir.chdir(File.expand_path("..", __dir__))
-shops = %w[manual direct service generated]
+shops = %w[legacy manual direct service generated]
 samples = shops.to_h { |shop| [shop, []] }
 
 def measure(shop)

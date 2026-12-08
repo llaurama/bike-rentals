@@ -1,0 +1,8 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")/../service"
+export LAB_SLOT=15
+RAILS_ENV=test bin/rails db:prepare
+for mode in test class worker; do
+  REUSE="$mode" bin/rails test test/reuse.rb --seed 21
+done

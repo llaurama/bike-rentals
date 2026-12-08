@@ -1,0 +1,6 @@
+---
+row_1:
+  id: 1
+  rental_id: 1
+  status: finalized
+  total_cents: 3600

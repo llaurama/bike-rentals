@@ -13,4 +13,3 @@ group :test do
   gem "minitest", "~> 5.25"
   gem "mocha", "~> 2.7", require: false
 end
-gem "sqlite3", "~> 2.0"

@@ -3,11 +3,11 @@ set -eu
 cd "$(dirname "$0")/.."
 scratch=$(mktemp -d)
 trap 'rm -rf "$scratch"' EXIT
-tar --exclude=tmp --exclude=log -cf - Gemfile Gemfile.lock shared manual direct service generated | tar -C "$scratch" -xf -
+tar --exclude=tmp --exclude=log --exclude=coverage -cf - Gemfile Gemfile.lock shared legacy manual direct service generated | tar -C "$scratch" -xf -
 cd "$scratch"
-sed -i 's/rental.charge.amount_cents/rental.bike.daily_cents * rental.days/' shared/app/controllers/rentals_controller.rb
-for shop in manual direct service generated; do
-  if (cd "$shop" && bin/rails test -n /receipt/) >result 2>&1; then
+sed -i 's/rental.charge.amount_cents/rental.bike.daily_cents * rental.days/' shared/app/presenters/receipt_presenter.rb
+for shop in legacy manual direct service generated; do
+  if (cd "$shop" && bin/rails test test/rentals_test.rb -n /receipt/) >result 2>&1; then
     cat result
     exit 1
   fi

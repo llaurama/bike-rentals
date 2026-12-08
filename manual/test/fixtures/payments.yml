@@ -1,0 +1,5 @@
+weekend:
+  rental: weekend
+  provider: legacy
+  status: authorized
+  amount_cents: 3600

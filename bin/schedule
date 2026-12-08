@@ -1,0 +1,68 @@
+#!/usr/bin/env ruby
+require_relative "../shared/boot"
+require "json"
+require "redis"
+require "tmpdir"
+require "securerandom"
+require "open3"
+
+Dir.chdir(File.expand_path("../service", __dir__))
+files = ["contract.rb"] + Dir.chdir("../shared/test") { Dir["cases/*_test.rb"].sort }
+redis = Redis.new
+clock = -> { Process.clock_gettime(Process::CLOCK_MONOTONIC) }
+timings = {}
+seed = ENV.fetch("SEED", "42")
+slots = [11, 12]
+slots.each do |slot|
+  system({ "LAB_SLOT" => slot.to_s, "RAILS_ENV" => "test" }, "bin/rails", "db:prepare",
+         out: $stderr, exception: true)
+end
+
+def run_tests(slot, seed, path, options)
+  flags = options.merge("LAB_SLOT" => slot.to_s)
+  output, status = Open3.capture2e(flags, "bin/rails", "test", *path, "--seed", seed)
+  count = output[/(\d+) runs, \d+ assertions, 0 failures, 0 errors, 0 skips/, 1]
+  abort output unless status.success? && count
+  count.to_i
+end
+
+$stdout.sync = true
+start = clock.call
+expected = run_tests(slots.first, seed, [], { "LAB_WORKERS" => "2" })
+puts JSON.generate(mode: "rails", tests: expected, seconds: clock.call - start)
+%w[serial static timing queue].each do |mode|
+  workers = mode == "serial" ? slots.first(1) : slots
+  prefix = "bikes:#{SecureRandom.hex(8)}"
+  keys = workers.map { |slot| mode == "queue" ? prefix : "#{prefix}:#{slot}" }
+  loads = Array.new(workers.size, 0.0)
+  order = mode == "timing" ? files.sort_by { |file| -timings.fetch(file) } : files
+  begin
+    order.each_with_index do |file, index|
+      worker = mode == "timing" ? loads.index(loads.min) : index % workers.size
+      loads[worker] += timings.fetch(file, 0)
+      redis.rpush(keys[worker], file)
+      redis.expire(keys[worker], 600)
+    end
+    Dir.mktmpdir do |dir|
+      start = clock.call
+      threads = workers.each_with_index.map do |slot, i|
+        Thread.new do
+          report = "#{dir}/#{slot}.json"
+          count = run_tests(slot, seed, ["test/shard.rb"], "LAB_QUEUE" => keys[i], "SHARD_REPORT" => report)
+          detail = JSON.parse(File.read(report))
+          raise "Wrong count" unless count == detail.values.sum { |row| row.fetch("tests") }
+          { seconds: clock.call - start, tests: count, files: detail }
+        end
+      end
+      reports = threads.map(&:value)
+      raise "Lost or duplicated work" unless reports.flat_map { |row| row[:files].keys }.sort == files.sort &&
+                                            reports.sum { |row| row[:tests] } == expected
+      timings = reports.first[:files].transform_values { |v| v["seconds"] } if mode == "serial"
+      durations = reports.map { |r| r[:seconds] }
+      puts JSON.generate(mode:, tests: expected, seconds: durations.max,
+                         finish_gap: durations.max - durations.min, workers: reports)
+    end
+  ensure
+    redis.del(*keys.uniq)
+  end
+end

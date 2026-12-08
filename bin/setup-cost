@@ -1,0 +1,9 @@
+#!/usr/bin/env ruby
+require "json"
+Dir.chdir(File.expand_path("..", __dir__))
+%w[legacy manual direct service generated].each do |shop|
+  files = ["#{shop}/test/setup_rental.rb", *Dir["#{shop}/test/fixtures/*.yml"]]
+  files.concat(%w[shared/test/build_checkout.rb generated/generate.rb]) if shop == "generated"
+  lines = files.to_h { |path| [path, File.foreach(path).count { |line| !line.strip.empty? }] }
+  puts JSON.generate(shop:, lines:, total: lines.values.sum)
+end

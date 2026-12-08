@@ -1,0 +1,10 @@
+#!/usr/bin/env ruby
+require "open3"
+Dir.chdir(File.expand_path("../generated", __dir__))
+puts "round,refresh_check_seconds"
+5.times do |round|
+  start = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+  output, status = Open3.capture2e({ "CHECK" => "1" }, "bin/rails", "runner", "-e", "test", "generate.rb")
+  abort output unless status.success?
+  puts [round + 1, Process.clock_gettime(Process::CLOCK_MONOTONIC) - start].join(",")
+end

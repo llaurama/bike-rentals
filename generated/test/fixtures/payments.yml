@@ -1,0 +1,7 @@
+---
+row_1:
+  id: 1
+  rental_id: 1
+  provider: legacy
+  status: authorized
+  amount_cents: 3600

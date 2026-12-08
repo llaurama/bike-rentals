@@ -1,0 +1,74 @@
+#!/usr/bin/env ruby
+require "tmpdir"
+require "json"
+require "open3"
+
+Dir.chdir(File.expand_path("..", __dir__))
+shops = %w[legacy manual direct service generated]
+changes = {
+  baseline: nil,
+  deposit: ['amount_cents: amount, provider:', 'amount_cents: amount + 5000, provider:'],
+  breakdown: ['kind: "base", amount_cents: base)', 'kind: "base", amount_cents: base - 300)
+    QuoteLine.create!(quote:, kind: "tax", amount_cents: 300)'],
+  old_corporate: ['if rider.corporate_account', 'if false'],
+  insurer_v2: ['JSON.parse(response.body).fetch("reference")', 'JSON.parse(response.body).fetch("policy").fetch("reference")'],
+  missing_payment: ['Payment.create!(rental:, amount_cents: amount, provider:, status: "authorized")', 'nil']
+}
+$stdout.sync = true
+Dir.mktmpdir("rental-changes") do |root|
+  system("tar", "--exclude=tmp", "--exclude=log", "--exclude=coverage", "-cf", "#{root}/source.tar",
+         "Gemfile", "Gemfile.lock", "shared", *shops, exception: true)
+  changes.each do |name, edit|
+    system("tar", "-xf", "#{root}/source.tar", "-C", root, exception: true)
+    if edit
+      target = name == :insurer_v2 ? "insurance_client" : "fulfill_reservation"
+      path = "#{root}/shared/app/services/#{target}.rb"
+      original = File.read(path)
+      before, after = edit
+      abort "Mutation target changed: #{name}" unless original.scan(before).size == 1
+      File.write(path, original.sub(before, after))
+      if name == :deposit
+        rules = "#{root}/shared/test/rental_rules.rb"
+        body = File.read(rules)
+        abort "Payment rule changed" unless body.sub!("payment.amount_cents == amount", "payment.amount_cents == amount + 5000")
+        File.write(rules, body)
+      end
+    end
+
+    output, status = Open3.capture2e({ "CHECK" => "1" }, "bin/rails", "runner", "-e", "test", "generate.rb",
+                                     chdir: "#{root}/generated")
+    drift = if status.success?
+      "unchanged"
+    elsif output.include?("Stale fixture:")
+      "stale"
+    elsif output.include?("Invalid checkout: payment")
+      "invalid_checkout"
+    elsif output.include?('key not found: "policy"')
+      "stale_stub"
+    else
+      abort output
+    end
+    expected = { baseline: "unchanged", old_corporate: "unchanged", insurer_v2: "stale_stub",
+                 missing_payment: "invalid_checkout" }.fetch(name, "stale")
+    abort "Unexpected refresh for #{name}: #{drift}" unless drift == expected
+
+    shops.each do |shop|
+      File.write("#{root}/#{shop}/test/probe_test.rb", %Q{require_relative "rentals_test"\nrequire_relative "../../shared/experiments/probe"\n})
+      flags = { "CHANGE" => name.to_s }
+      result, status = Open3.capture2e(flags, "bin/rails", "test", "test/probe_test.rb", "--seed", "42",
+                                      chdir: "#{root}/#{shop}")
+      broken = name == :insurer_v2 && shop == "service"
+      errors = broken ? 7 : 0
+      abort result unless result.match?(/8 runs, \d+ assertions, 0 failures, #{errors} errors, 0 skips/)
+      abort result unless status.success? == !broken
+      if broken
+        abort result unless result.scan('KeyError: key not found: "policy"').size == errors
+      end
+      row = JSON.parse(File.read("#{root}/#{shop}/probe.json"))
+      abort "Stale report" unless row.fetch("change") == name.to_s
+      row["receipt_suite_errors"] = errors
+      row["refresh"] = drift if shop == "generated"
+      puts row.to_json
+    end
+  end
+end

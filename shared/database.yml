@@ -1,6 +1,9 @@
+<% name = File.basename(ENV.fetch("SHOP_ROOT")) %>
+<% slot = Integer(ENV.fetch("LAB_SLOT", "0")) %>
 development:
-  adapter: sqlite3
-  database: tmp/development.sqlite3
+  adapter: postgresql
+  database: bikes_<%= name %>_development
 test:
-  adapter: sqlite3
-  database: tmp/test.sqlite3
+  adapter: postgresql
+  database: bikes_<%= name %>_test_<%= slot %>
+  pool: 10

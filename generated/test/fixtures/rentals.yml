@@ -5,3 +5,4 @@ weekend:
   rider_id: 1
   days: 2
   returned_at:
+  reservation_id: 1

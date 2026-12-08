@@ -29,8 +29,6 @@ class RentalsController < ActionController::API
   private
 
   def receipt(rental, status = :ok)
-    render json: { id: rental.id, bike: rental.bike.code, rider: rental.rider.name,
-                   days: rental.days, amount_cents: rental.charge.amount_cents,
-                   returned_at: rental.returned_at }, status:
+    render json: ReceiptPresenter.new(rental).as_json, status:
   end
 end

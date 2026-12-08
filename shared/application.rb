@@ -3,6 +3,10 @@ require "rails"
 require "active_record/railtie"
 require "action_controller/railtie"
 require "rails/test_unit/railtie"
+require "sidekiq"
+require "flipper"
+require "flipper/adapters/memory"
+Flipper.configure { |config| config.default { Flipper.new(Flipper::Adapters::Memory.new) } }
 
 module BikeShop
   class Application < Rails::Application

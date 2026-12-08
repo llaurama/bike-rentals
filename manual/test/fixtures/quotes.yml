@@ -1,0 +1,4 @@
+weekend:
+  rental: weekend
+  status: finalized
+  total_cents: 3600

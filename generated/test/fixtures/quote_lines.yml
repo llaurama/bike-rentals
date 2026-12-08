@@ -1,0 +1,6 @@
+---
+row_1:
+  id: 1
+  quote_id: 1
+  kind: base
+  amount_cents: 3600

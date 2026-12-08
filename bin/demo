@@ -2,8 +2,8 @@
 set -eu
 cd "$(dirname "$0")/.."
 case "${1:-}" in
-  manual|direct|service|generated) cd "$1" ;;
-  *) echo "Choose manual, direct, service or generated" >&2; exit 1 ;;
+  legacy|manual|direct|service|generated) cd "$1" ;;
+  *) echo "Choose legacy, manual, direct, service or generated" >&2; exit 1 ;;
 esac
 bin/rails db:prepare
 bin/rails runner ../shared/demo.rb

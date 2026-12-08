@@ -2,7 +2,7 @@
 set -eu
 cd "$(dirname "$0")/.."
 (cd generated && CHECK=1 bin/rails runner -e test generate.rb)
-for shop in manual direct service generated; do
+for shop in legacy manual direct service generated; do
   echo "== $shop =="
-  (cd "$shop" && bin/rails test --seed 42)
+  (cd "$shop" && bin/rails test --seed "${SEED:-42}")
 done

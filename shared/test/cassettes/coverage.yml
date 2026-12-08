@@ -1,0 +1,61 @@
+---
+http_interactions:
+- request:
+    method: get
+    uri: https://insurance.example.test/coverage/DOCK-5
+    body:
+      encoding: US-ASCII
+      string: ''
+    headers:
+      Accept:
+      - "*/*"
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Content-Type:
+      - application/json
+      X-Request-Id:
+      - synthetic-insured
+    body:
+      encoding: UTF-8
+      string: '{"reference":"COVER-536","currency":"USD","deductible_cents":5000}'
+  recorded_at: Mon, 07 Dec 2026 14:00:00 GMT
+- request:
+    method: get
+    uri: https://insurance.example.test/coverage/DENIED-6
+    body:
+      encoding: US-ASCII
+      string: ''
+  response:
+    status:
+      code: 403
+      message: Forbidden
+    headers:
+      Content-Type:
+      - application/json
+    body:
+      encoding: UTF-8
+      string: '{"reason":"outside_service_area"}'
+  recorded_at: Mon, 07 Dec 2026 14:01:00 GMT
+- request:
+    method: get
+    uri: https://insurance.example.test/coverage/NEW-7
+    body:
+      encoding: US-ASCII
+      string: ''
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Content-Type:
+      - application/json
+      X-Api-Version:
+      - "2"
+    body:
+      encoding: UTF-8
+      string: '{"coverage":{"reference":"COVER-779","currency":"USD","deductible_cents":5000}}'
+  recorded_at: Mon, 07 Dec 2026 14:02:00 GMT
+recorded_with: VCR

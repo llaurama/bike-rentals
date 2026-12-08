@@ -1,0 +1,4 @@
+base:
+  quote: weekend
+  kind: base
+  amount_cents: 3600

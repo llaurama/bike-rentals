@@ -1,5 +1,6 @@
 ---
-touring:
+row_1:
   id: 1
   code: T-7
   daily_cents: 1800
+  location_id: 1

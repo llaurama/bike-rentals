@@ -1,0 +1,8 @@
+---
+row_1:
+  id: 1
+  bike_id: 1
+  rider_id: 1
+  days: 2
+  channel: online
+  status: confirmed
