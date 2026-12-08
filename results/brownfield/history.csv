@@ -1,0 +1,9 @@
+version,name,tables,original_cents
+1,OpenShop,4,3750
+2,AcceptReservations,8,3750
+3,ExpandLocations,10,3750
+4,ItemizePrices,15,3750
+5,BillCompanies,17,3750
+6,OnboardPartners,19,3750
+7,InsureRentals,22,3750
+8,SettlePayments,25,3750

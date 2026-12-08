@@ -1,0 +1,50 @@
+== legacy ==
+Run options: --seed 42
+513 runs, 2475 assertions, 0 failures, 0 errors, 0 skips
+== manual ==
+Run options: --seed 42
+513 runs, 2487 assertions, 0 failures, 0 errors, 0 skips
+== direct ==
+Run options: --seed 42
+513 runs, 2487 assertions, 0 failures, 0 errors, 0 skips
+== service ==
+Run options: --seed 42
+513 runs, 2487 assertions, 0 failures, 0 errors, 0 skips
+== generated ==
+Run options: --seed 42
+513 runs, 2487 assertions, 0 failures, 0 errors, 0 skips
+== legacy ==
+Running 513 tests in parallel using 2 processes
+Run options: --seed 947
+513 runs, 2475 assertions, 0 failures, 0 errors, 0 skips
+== manual ==
+Running 513 tests in parallel using 2 processes
+Run options: --seed 947
+513 runs, 2487 assertions, 0 failures, 0 errors, 0 skips
+== direct ==
+Running 513 tests in parallel using 2 processes
+Run options: --seed 947
+513 runs, 2487 assertions, 0 failures, 0 errors, 0 skips
+== service ==
+Running 513 tests in parallel using 2 processes
+Run options: --seed 947
+513 runs, 2487 assertions, 0 failures, 0 errors, 0 skips
+== generated ==
+Running 513 tests in parallel using 2 processes
+Run options: --seed 947
+513 runs, 2487 assertions, 0 failures, 0 errors, 0 skips
+== legacy ==
+Run options: --seed 781
+513 runs, 2475 assertions, 0 failures, 0 errors, 0 skips
+== manual ==
+Run options: --seed 781
+513 runs, 2487 assertions, 0 failures, 0 errors, 0 skips
+== direct ==
+Run options: --seed 781
+513 runs, 2487 assertions, 0 failures, 0 errors, 0 skips
+== service ==
+Run options: --seed 781
+513 runs, 2487 assertions, 0 failures, 0 errors, 0 skips
+== generated ==
+Run options: --seed 781
+513 runs, 2487 assertions, 0 failures, 0 errors, 0 skips

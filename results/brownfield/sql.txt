@@ -1,0 +1,5 @@
+legacy SQL statements: {"DELETE" => 6, "INSERT" => 106, "SELECT" => 600}
+manual SQL statements: {"DELETE" => 12, "INSERT" => 12, "SELECT" => 600}
+direct SQL statements: {"INSERT" => 1200, "SELECT" => 500}
+service SQL statements: {"INSERT" => 1200, "SELECT" => 1200}
+generated SQL statements: {"DELETE" => 12, "INSERT" => 12, "SELECT" => 600}

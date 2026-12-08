@@ -1,0 +1,6 @@
+100 runs, 500 assertions, 0 failures, 0 errors, 0 skips
+test: 100 checkouts, no rows left
+100 runs, 500 assertions, 0 failures, 0 errors, 0 skips
+class: 4 checkouts, no rows left
+100 runs, 500 assertions, 0 failures, 0 errors, 0 skips
+worker: 1 checkouts, no rows left

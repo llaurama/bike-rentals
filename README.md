@@ -1,106 +1,93 @@
-# Bike shop test data comparison
+# Bike rentals after eight releases
 
-Four Rails API apps serve the same rental desk. Jo rents bike T-7 for two days
-at $18 per day. The shop must keep the original $36 charge when rates change.
-A second rider must wait until Jo returns the bike.
+The shop started with walk-ins. It now takes online and hotel reservations,
+runs several branches, bills companies, insures bikes and reconciles payments.
+All data is synthetic. Use this local Rails API to see how test setup ages.
 
-Each folder boots its own Rails application with separate SQLite files.
-Keep the folders together. They link to the same [models and services](shared/app),
-[schema](shared/db/schema.rb) and [tests](shared/test/contract.rb).
-The root lockfile pins Rails, SQLite, Minitest, Mocha and Puma for all four.
+Five apps share [the business code](shared/app), [the schema](shared/db/schema.rb)
+and [the same tests](shared/test/cases). Each app has its own PostgreSQL database.
+The main example is Jo's two-day rental of T-7 at Harbor. The receipt must keep
+the original $36 price after the shop raises its rate.
 
-| App | How a test gets Jo's open rental |
+| App | How it prepares Jo's rental |
 | --- | --- |
-| [manual](manual/test/fixtures) | Rails loads four handwritten YAML rows linked by labels. |
-| [direct](direct/test/setup_rental.rb) | The test writes four records with a fixed charge. |
-| [service](shared/test/build_checkout.rb) | The test creates a rider and bike and calls Checkout to set the charge. |
-| [generated](generated/generate.rb) | The generator runs the service recipe in an empty in-memory database. Rails loads the saved YAML in tests. |
+| [legacy](legacy/test/setup_rental.rb) | Six old fixtures and an inline charge. The receipt works, but the rental lacks a quote, checkout event, policy and payment. |
+| [manual](manual/test/fixtures) | Twelve hand-written rows with named relationships. |
+| [direct](direct/test/setup_rental.rb) | A Ruby helper writes twelve rows per test. |
+| [service](shared/test/build_checkout.rb) | Reserve and FulfillReservation build the rental. WebMock supplies the insurer response. |
+| [generated](generated/generate.rb) | The same services write to a temporary PostgreSQL schema. Rails loads the exported YAML in tests. |
 
-## Run the comparison
+Start with the [results and tradeoffs](results/brownfield/README.md).
+The original SQLite comparison remains at commit `fc600e3`. The files directly
+under [results](results) belong to that earlier experiment.
 
-Run these commands from the repository root with Docker on Linux.
-The wrapper keeps gems in the ignored vendor directory. On a fresh checkout,
-install them once. If the Docker bridge cannot resolve RubyGems, prefix the
-install command with SHOP_NETWORK=host on Linux.
+## Run locally
+
+Use Docker with Compose on Linux. Run these commands from the project root.
+The Ruby 3.4 wrapper installs gems under vendor. The lab wrapper starts
+PostgreSQL 17 and Redis 7 on a private Compose network. It publishes no ports.
 
 ```sh
 bin/ruby-env bundle install --jobs 4
-bin/ruby-env bin/verify
-bin/ruby-env bin/check-regression
-bin/ruby-env bin/compare
-bin/ruby-env bin/count-sql
+bin/lab bin/prepare
+bin/lab bin/verify
+bin/lab bin/demo service
 ```
 
-With Ruby 3.4 and Bundler installed locally, omit the bin/ruby-env prefix.
-The regression check uses GNU sed and tar.
+On Linux, if the Docker bridge cannot resolve RubyGems, use
+`SHOP_NETWORK=host bin/ruby-env bundle install --jobs 4` for installation.
+The demo runs a walk-in checkout and return through Rails and keeps that history
+in development. The test seeds never add development records. To stop the
+services without removing their storage, run `docker compose stop`.
 
-- **verify** rebuilds the generated rows in memory, checks for drift and runs
-  seven tests per app. Mocha forces a charge failure to test rollback.
-- **check-regression** copies the source into a temporary directory and changes
-  the receipt to use today's rate. Each suite must catch $44 in place of $36.
-- **compare** runs 100 independent receipt requests per app with one fresh
-  Rails process per batch. It warms each app once, rotates the order over five
-  rounds and prints seconds for Minitest and the full process. It checks the
-  test and assertion counts. It excludes Docker startup, fixture generation
-  and dependency installation. Run verify first to prepare all databases.
-- **count-sql** runs the workload separately. It counts uncached SQL statements
-  after the test helper loads, including batched fixture writes. The simple
-  statement splitter assumes this dataset has no semicolons in values.
+## Follow one change
 
-## Try one app
+1. Run `bin/lab bin/history`. Each migration runs against the rows left by the
+   earlier releases. The script checks the original charge after every step.
+   It rolls back the whole temporary schema. The eight commits record schema
+   changes and example data. They do not recreate eight independent app binaries.
+2. Run `bin/lab bin/changes`. Read the JSON lines for the deposit, itemized tax,
+   old corporate authorization, insurer response and missing payment experiments.
+   Each uses a fresh copy of the original source. The probe compares the prepared
+   rental with fresh individual and corporate checkouts.
+3. Run `bin/lab bin/check-regression`. Every app must fail the receipt test
+   for exactly the wrong price in a temporary source copy.
+4. Review [the rules](shared/test/rental_rules.rb) and [their negative tests](shared/test/cases/audit_test.rb).
+   They apply to active current reservations. Walk-ins from the first release
+   predate these guarantees. The legacy test asserts the exact known gaps.
+5. To update generated data after a deliberate change, run
+   `bin/lab sh -c 'cd generated && bin/rails runner -e test generate.rb'`.
+   Review `git diff -- generated/test/fixtures` and run verify again.
+   The default verification rejects stale, missing and extra fixture files.
+
+## Repeat the experiments
+
+| Command | What it measures |
+| --- | --- |
+| `bin/lab bin/compare` | One warmup per app, then five rotating rounds of 100 receipt tests. Minitest and whole-process times exclude Docker startup and generation. |
+| `bin/lab bin/count-sql` | Separate SQL counts for that workload. The counter splits simple SQL batches on semicolons and excludes schema, cached and transaction events. |
+| `bin/lab bin/refresh-cost` | Five fresh processes rebuild the snapshot and compare it with the saved files. |
+| `bin/lab bin/setup-cost` | Nonblank lines in each setup, including generated data. This is a size measure. It cannot tell us how long a developer takes to maintain the code. |
+| `bin/lab bin/reuse` | One checkout per test, class or process. Four classes each run 25 tests that change the rate and return the bike. The runner rolls back each test and checks for leaks. |
+| `bin/lab bin/schedule` | Service suite under Rails parallelization, serial execution, round-robin files, files weighted by this run's serial timings and a shared Redis queue. |
+| `bin/lab env SEED=947 LAB_WORKERS=2 bin/verify` | Run all five suites with another order and two Rails worker processes. |
+
+Run one experiment at a time. Most commands use slot 0. Scheduling uses
+slots 11 and 12, and reuse uses 15. Do not share slots across concurrent runs.
+The queue hands out whole files to two local processes. Each has its own
+database. The runner rejects missing or repeated files and checks test counts.
+It fails the run if a worker dies. It has no worker recovery protocol.
+
+The insurance endpoint uses a reserved test domain. WebMock and synthetic VCR
+recordings keep tests offline. Sidekiq uses its in-process test queue, and the
+payment tests drain it. Flipper uses memory. The two providers simulate
+different payment references. The lab has no authentication or real accounts.
+
+For a separate service profile and coverage report, run
 
 ```sh
-bin/ruby-env bin/demo service
-bin/ruby-env sh -c 'cd service && bin/rails test'
+bin/lab sh -c 'cd service && TEST_PROF=1 EVENT_PROF=sql.active_record COVERAGE=1 bin/rails test --seed 831'
 ```
 
-Replace service with manual, direct or generated. The demo seeds development
-data, checks out a bike and returns it through the Rails request stack.
-Each run keeps the completed rental in that app's development database.
-Tests use transactions in a separate test database.
-
-The local demo has no authentication. Send numeric IDs and whole days from
-1 through 14 as JSON to POST /rentals. GET /rentals/:id reads the receipt.
-POST /rentals/:id/close records a return. The schema enforces one open rental
-per bike and one charge per rental. Checkout stores integer cents and rolls
-back both writes together.
-
-## Refresh generated data
-
-After an intentional change, review the expected price in the generator and
-the shared tests. Regenerate the files and inspect the diff.
-
-```sh
-bin/ruby-env sh -c 'cd generated && bin/rails runner -e test generate.rb'
-git diff -- generated/test/fixtures
-bin/ruby-env bin/verify
-```
-
-The drift check covers the four exported rows. Extend the export and tests
-if a new business rule requires another related record.
-
-## Local results
-
-Ruby 3.4.10, Rails 8.1.4.1, SQLite adapter 2.10.2, Minitest 5.27.0 and
-Mocha 2.8.2 ran inside one Linux container. Each cell shows the median and
-range across five rounds in milliseconds for 100 requests.
-
-| Setup | Suite | Full Rails process | Inserts in a separate run |
-| --- | ---: | ---: | ---: |
-| Manual YAML | 219 (209 to 222) | 707 (693 to 720) | 4 |
-| Direct records | 310 (301 to 317) | 790 (778 to 805) | 400 |
-| Checkout service | 308 (288 to 322) | 794 (767 to 815) | 400 |
-| Generated YAML | 221 (214 to 223) | 728 (716 to 735) | 4 |
-
-Both fixture apps loaded four rows once. Each per-test builder wrote four
-rows for every request. The fixture apps also ran one more SELECT per test.
-The separate SQL counts show how the work differs. They cannot tell us how
-much time each statement took. Process startup and shutdown account for
-roughly half a second per batch.
-
-The two fixture strategies overlap in suite time. So do the two builders.
-This small checkout runs entirely in SQLite. Results do not predict the
-cost of a service that calls vendors, schedules jobs or builds a larger graph.
-
-See the [individual rounds](results/runs.csv), [summary](results/summary.csv)
-and [SQL counts](results/sql.txt).
+Open service/coverage/index.html after the run. Profile and time the suite
+separately because instrumentation changes its runtime.

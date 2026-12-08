@@ -1,0 +1,17 @@
+Total time: 00:01.327 of 00:04.508 (29.43%)
+Total events: 17767
+
+Top 5 slowest suites (by time):
+
+FulfillmentTest (/lab/shared/test/cases/fulfillment_test.rb) – 00:00.227 (3949 / 81) of 00:00.870 (26.19%)
+ChangesTest (/lab/shared/test/cases/changes_test.rb) – 00:00.188 (2911 / 62) of 00:00.665 (28.36%)
+ReturnsTest (/lab/shared/test/cases/returns_test.rb) – 00:00.142 (1696 / 32) of 00:00.465 (30.67%)
+ConcurrencyTest (/lab/shared/test/cases/concurrency_test.rb) – 00:00.125 (67 / 2) of 00:00.143 (87.14%)
+PaymentTest (/lab/shared/test/cases/payment_test.rb) – 00:00.124 (2101 / 48) of 00:00.431 (28.82%)
+
+
+
+Finished in 4.511264s, 113.7153 runs/s, 551.2867 assertions/s.
+513 runs, 2487 assertions, 0 failures, 0 errors, 0 skips
+Coverage report generated for Minitest to coverage/index.html
+Line coverage: 314 / 323 (97.21%)
