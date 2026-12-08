@@ -1,0 +1,7 @@
+---
+weekend:
+  id: 1
+  bike_id: 1
+  rider_id: 1
+  days: 2
+  returned_at:

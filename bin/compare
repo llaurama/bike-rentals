@@ -1,0 +1,33 @@
+#!/usr/bin/env ruby
+require "open3"
+
+Dir.chdir(File.expand_path("..", __dir__))
+shops = %w[manual direct service generated]
+samples = shops.to_h { |shop| [shop, []] }
+
+def measure(shop)
+  start = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+  output, status = Open3.capture2e("bin/rails", "test", "test/workload.rb", "--seed", "42", chdir: shop)
+  wall = Process.clock_gettime(Process::CLOCK_MONOTONIC) - start
+  suite = output[/Finished in ([0-9.]+)s/, 1]
+  abort output unless status.success? && suite && output.include?("100 runs, 200 assertions, 0 failures, 0 errors, 0 skips")
+
+  [suite.to_f, wall]
+end
+
+shops.each { |shop| measure(shop) }
+puts "round,shop,suite_seconds,wall_seconds"
+5.times do |round|
+  shops.rotate(round).each do |shop|
+    sample = measure(shop)
+    samples.fetch(shop) << sample
+    puts [round + 1, shop, *sample].join(",")
+  end
+end
+
+puts "shop,metric,median_seconds,min_seconds,max_seconds"
+samples.each do |shop, rows|
+  rows.transpose.zip(%w[suite wall]).each do |values, metric|
+    puts [shop, metric, values.sort[2], values.min, values.max].join(",")
+  end
+end

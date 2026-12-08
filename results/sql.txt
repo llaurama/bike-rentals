@@ -1,0 +1,4 @@
+manual SQL statements: {"DELETE" => 4, "INSERT" => 4, "SELECT" => 600}
+direct SQL statements: {"INSERT" => 400, "SELECT" => 500}
+service SQL statements: {"INSERT" => 400, "SELECT" => 500}
+generated SQL statements: {"DELETE" => 4, "INSERT" => 4, "SELECT" => 600}

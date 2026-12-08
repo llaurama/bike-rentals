@@ -1,0 +1,6 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")/.."
+for shop in manual direct service generated; do
+  (cd "$shop" && COUNT_SQL=1 bin/rails test test/workload.rb --seed 42)
+done

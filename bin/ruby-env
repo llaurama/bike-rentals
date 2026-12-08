@@ -1,0 +1,14 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")/.."
+if ! docker info --format "{{json .SecurityOptions}}" | grep -q rootless; then
+  set -- --user "$(id -u):$(id -g)" ruby:3.4 "$@"
+else
+  set -- ruby:3.4 "$@"
+fi
+if [ "${SHOP_NETWORK:-}" = host ]; then
+  set -- --network host "$@"
+fi
+exec docker run --rm -v "$PWD:/lab" -w /lab \
+  -e HOME=/tmp -e BUNDLE_PATH=/lab/vendor/bundle -e BUNDLE_APP_CONFIG=/tmp/bundle \
+  "$@"

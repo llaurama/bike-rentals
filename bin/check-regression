@@ -1,0 +1,16 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")/.."
+scratch=$(mktemp -d)
+trap 'rm -rf "$scratch"' EXIT
+tar --exclude=tmp --exclude=log -cf - Gemfile Gemfile.lock shared manual direct service generated | tar -C "$scratch" -xf -
+cd "$scratch"
+sed -i 's/rental.charge.amount_cents/rental.bike.daily_cents * rental.days/' shared/app/controllers/rentals_controller.rb
+for shop in manual direct service generated; do
+  if (cd "$shop" && bin/rails test -n /receipt/) >result 2>&1; then
+    cat result
+    exit 1
+  fi
+  grep -q '1 failures, 0 errors' result && grep -q 4400 result && grep -q 3600 result || { cat result; exit 1; }
+  echo "$shop caught the receipt regression"
+done
