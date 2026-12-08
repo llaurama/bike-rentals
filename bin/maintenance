@@ -1,0 +1,166 @@
+#!/usr/bin/env ruby
+require "json"
+require "open3"
+require "tmpdir"
+require "fileutils"
+require_relative "../shared/maintenance/releases"
+
+class Maintenance
+  include Releases
+  APPS = %w[manual generated]
+  STEPS = %i[baseline late_fee tax provider disclosure insurer retire]
+
+  def initialize
+    @late_days = 31
+    @terms = { "buyer" => "Jo", "bike" => "T-7", "days" => 2, "charge" => 3600,
+               "provider" => "legacy", "lines" => { "base" => 3600 },
+               "events" => ["checkout"], "policy" => "POL-7" }
+  end
+
+  def rails(app, *args, check: false)
+    flags = { "BILLED_DAYS" => @late_days.to_s, "LAB_SLOT" => ENV.fetch("LAB_SLOT", "51"), "CHECK" => check ? "1" : nil, "RAILS_ENV" => "test",
+              "TERMS" => @terms.to_json, "LAB_WORKERS" => nil }
+    output, status = Open3.capture2e(flags, "bin/rails", *args, chdir: app)
+    [status.success?, output]
+  end
+
+  def generate(check: false)
+    ok, output = rails("generated", "runner", "-e", "test", "generate.rb", check:)
+    return "clean" if ok
+    return "stale" if output.include?("Stale fixture:")
+    return "stub" if output.include?('key not found: "policy"')
+    return "obsolete" if output.include?("Unexpected fixture files: policies.yml")
+    return "invalid" if output.include?("Invalid checkout: payment")
+
+    raise output
+  end
+
+  def consumers(full: false)
+    APPS.map do |app|
+      Thread.new do
+        paths = full ? [] : %w[test/maintenance_test.rb]
+        ok, output = rails(app, "test", *paths, "--seed", "42")
+        count = output[/(\d+) runs, \d+ assertions, 0 failures, 0 errors, 0 skips/, 1].to_i
+        if ok && count == (full ? 514 : 1)
+          [app, count]
+        elsif !full && !ok && output.include?("Harbor terms mismatch") && output.include?("1 failures, 0 errors")
+          [app, 0]
+        else
+          raise output
+        end
+      end
+    end.map(&:value).to_h
+  end
+
+  def snapshot
+    Dir["{#{MANUAL},#{GENERATED}}/*.yml", RECIPE, "generated/generate.rb"].to_h { |path| [path, File.read(path)] }
+  end
+
+  def changes(before, after)
+    (before.keys | after.keys).sort.filter_map do |path|
+      old = before.fetch(path, "")
+      new_text = after.fetch(path, "")
+      next if old == new_text
+
+      File.write("old", old)
+      File.write("new", new_text)
+      diff, status = Open3.capture2e("diff", "-U0", "old", "new")
+      raise diff unless status.exitstatus == 1
+      lines = diff.lines.drop(2).grep(/^[+-]/).map(&:chomp)
+      [path, lines]
+    end.to_h
+  end
+
+  def release(name)
+    before = snapshot
+    evolve(name)
+    pending = consumers
+    drift = generate(check: true)
+    expected_drift = { baseline: "clean", late_fee: "clean", insurer: "stub", retire: "obsolete" }.fetch(name, "stale")
+    raise "Unexpected #{name} drift: #{drift}" unless drift == expected_drift
+    should_pass = %i[baseline late_fee insurer].include?(name)
+    raise "Wrong pre-repair outcome" unless pending.values.all?(should_pass ? 1 : 0)
+    raise "Read-only check wrote data" unless snapshot == before
+
+    repair_manual(name)
+    if drift == "stub"
+      edit(RECIPE, 'JSON.generate(reference: "POL-7")', 'JSON.generate(policy: { reference: "POL-7" })')
+    end
+    repair_retirement(before) if drift == "obsolete"
+    handwritten = snapshot
+    raise "Refresh failed" unless generate == "clean"
+    saved = snapshot
+    raise "Unstable export" unless generate(check: true) == "clean" && generate == "clean" && snapshot == saved
+    repaired = consumers(full: name == :retire)
+    raise "Repair failed" if repaired.value?(0)
+    puts JSON.generate(release: name, before: pending, check: drift, edits: changes(before, handwritten),
+                       export: changes(handwritten, saved), passed: repaired)
+  end
+
+  def repair_retirement(before)
+    prior = snapshot
+    raise "Expected refusal" unless generate == "obsolete" && snapshot == prior
+    File.delete("#{GENERATED}/policies.yml")
+    raise "Deletion did not unblock refresh" unless generate == "clean" && generate(check: true) == "clean"
+    stale = consumers
+    raise "Expected both old rows to survive" unless stale.values.all?(0)
+    puts JSON.generate(control: "deleted_policy_file", check: "clean", passed: stale,
+                       attempted_edits: changes(before, snapshot))
+
+    # Restore the source snapshot to measure the durable repair against the same starting point.
+    before.each { |path, body| File.write(path, body) }
+    File.write("#{MANUAL}/policies.yml", "--- {}\n")
+    edit("generated/generate.rb", "next if rows.empty?", 'next if rows.empty? && table != "policies"')
+  end
+
+  def run
+    APPS.each do |app|
+      FileUtils.cp("shared/maintenance/consumer.rb", "#{app}/test/maintenance_test.rb")
+      ok, output = rails(app, "db:prepare")
+      raise output unless ok
+    end
+    STEPS.each { |step| release(step) }
+    controls
+  end
+
+  def controls
+    before = snapshot
+    source = File.read(SERVICE)
+    edit(SERVICE, 'Payment.create!(rental:, amount_cents: amount, provider:, status: "authorized")', "nil")
+    raise "Accepted a missing payment" unless generate == "invalid" && before == snapshot
+    File.write(SERVICE, source)
+    puts JSON.generate(control: "missing_payment", blocked: true, unchanged: true)
+    reorder
+  end
+
+  def reorder
+    generator = "generated/generate.rb"
+    initial = File.read(generator)
+    orders = [%i[weekend office], %i[office weekend]]
+    outputs = orders.map do |order|
+      File.write(generator, initial)
+      edit(generator, "  rental = open_rental", <<~CODE)
+        require_relative "../shared/maintenance/second_checkout"
+        rental = issue_both(#{order.inspect})
+      CODE
+      raise "Failed to export both" unless generate == "clean" && generate(check: true) == "clean"
+      [JSON.parse(File.read("generated/business.json")), snapshot]
+    end
+    first, second = outputs
+    raise "Business state changed" unless first.first == second.first
+    diff = changes(first.last, second.last).select { |path, _| path.start_with?("generated/test/fixtures/") }
+    edit(generator, "issue_both(#{orders.last.inspect})", "issue_both(#{orders.first.inspect}.sort)")
+    raise "Stable order did not reproduce the same export" unless generate(check: true) == "clean"
+    puts JSON.generate(control: "reorder", rentals: first.first, files: diff.keys, sorted_check: "clean",
+                       changed_lines: diff.values.sum(&:length), total_files: Dir["#{GENERATED}/*.yml"].size)
+  end
+end
+
+$stdout.sync = true
+Dir.chdir(File.expand_path("..", __dir__))
+Dir.mktmpdir("rental-maintenance") do |root|
+  system("tar", "--exclude=tmp", "--exclude=coverage", "--exclude=log", "-cf", "#{root}/source.tar",
+         "Gemfile", "Gemfile.lock", "shared", "generated", "manual", exception: true)
+  system("tar", "-xf", "#{root}/source.tar", "-C", root, exception: true)
+  Dir.chdir(root) { Maintenance.new.run }
+end

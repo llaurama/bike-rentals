@@ -18,6 +18,7 @@ the original $36 price after the shop raises its rate.
 | [generated](generated/generate.rb) | The same services write to a temporary PostgreSQL schema. Rails loads the exported YAML in tests. |
 
 Start with the [results and tradeoffs](results/brownfield/README.md).
+Read the [maintenance experiment](results/maintenance/README.md) for the cost of six successive changes. Run it with `bin/lab bin/maintenance`.
 The original SQLite comparison remains at commit `fc600e3`. The files directly
 under [results](results) belong to that earlier experiment.
 
