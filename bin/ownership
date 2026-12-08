@@ -1,0 +1,6 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")/../generated"
+export RAILS_ENV=test LAB_SLOT=61
+bin/rails db:prepare
+bin/rails runner ../shared/ownership/run.rb

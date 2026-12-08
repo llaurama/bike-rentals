@@ -19,6 +19,7 @@ the original $36 price after the shop raises its rate.
 
 Start with the [results and tradeoffs](results/brownfield/README.md).
 Read the [maintenance experiment](results/maintenance/README.md) for the cost of six successive changes. Run it with `bin/lab bin/maintenance`.
+See [what happens when a fixture file disappears](results/ownership/README.md). Run it with `bin/lab bin/ownership`.
 The original SQLite comparison remains at commit `fc600e3`. The files directly
 under [results](results) belong to that earlier experiment.
 
