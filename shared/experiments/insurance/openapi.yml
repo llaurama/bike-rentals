@@ -1,0 +1,30 @@
+openapi: 3.1.0
+info:
+  title: Bike rental insurance
+  version: 1.0.0
+paths:
+  /coverage/{code}:
+    get:
+      parameters:
+        - name: code
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Approved coverage. A null deductible means the amount is unknown.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [reference, deductible_cents]
+                properties:
+                  reference:
+                    type: string
+                    pattern: '\S'
+                  deductible_cents:
+                    type: [integer, 'null']
+                    minimum: 0
+        '403':
+          description: Coverage denied
