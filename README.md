@@ -21,6 +21,7 @@ the original $36 price after the shop raises its rate.
 Read the [experiment report](results/backlog-experiments.md) for findings across the full backlog.
 See the [typed pickup orchestrator trial](results/typed-pickup/README.md) for a controller and an automated caller that share a write operation.
 The [typed result trial](results/data-result/README.md) follows success and rejection through those same callers.
+The [nested transaction trial](results/cascade/README.md) follows child failures through a fresh API read and a Rails error reporter.
 Start with the [results and tradeoffs](results/brownfield/README.md).
 Read the [maintenance experiment](results/maintenance/README.md) for the cost of six successive changes. Run it with `bin/lab bin/maintenance`.
 See [what happens when a fixture file disappears](results/ownership/README.md). Run it with `bin/lab bin/ownership`.
