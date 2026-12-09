@@ -4,7 +4,7 @@ The shop started with walk-ins. It now takes online and hotel reservations,
 runs several branches, bills companies, insures bikes and reconciles payments.
 All data is synthetic. Use this local Rails API to see how test setup ages.
 
-Five apps share [the business code](shared/app), [the schema](shared/db/schema.rb)
+Six apps share [the business code](shared/app), [the schema](shared/db/schema.rb)
 and [the same tests](shared/test/cases). Each app has its own PostgreSQL database.
 The main example is Jo's two-day rental of T-7 at Harbor. The receipt must keep
 the original $36 price after the shop raises its rate.
@@ -16,7 +16,9 @@ the original $36 price after the shop raises its rate.
 | [direct](direct/test/setup_rental.rb) | A Ruby helper writes twelve rows per test. |
 | [service](shared/test/build_checkout.rb) | Reserve and FulfillReservation build the rental. WebMock supplies the insurer response. |
 | [generated](generated/generate.rb) | The same services write to a temporary PostgreSQL schema. Rails loads the exported YAML in tests. |
+| [hybrid](hybrid/test/trial_setup.rb) | Saved receipts, in-memory validation inputs, bulk report rows and fresh checkout through real services. |
 
+Read the [experiment report](results/backlog-experiments.md) for findings across the full backlog.
 Start with the [results and tradeoffs](results/brownfield/README.md).
 Read the [maintenance experiment](results/maintenance/README.md) for the cost of six successive changes. Run it with `bin/lab bin/maintenance`.
 See [what happens when a fixture file disappears](results/ownership/README.md). Run it with `bin/lab bin/ownership`.
@@ -72,7 +74,7 @@ services without removing their storage, run `docker compose stop`.
 | `bin/lab bin/setup-cost` | Nonblank lines in each setup, including generated data. This is a size measure. It cannot tell us how long a developer takes to maintain the code. |
 | `bin/lab bin/reuse` | One checkout per test, class or process. Four classes each run 25 tests that change the rate and return the bike. The runner rolls back each test and checks for leaks. |
 | `bin/lab bin/schedule` | Service suite under Rails parallelization, serial execution, round-robin files, files weighted by this run's serial timings and a shared Redis queue. |
-| `bin/lab env SEED=947 LAB_WORKERS=2 bin/verify` | Run all five suites with another order and two Rails worker processes. |
+| `bin/lab env SEED=947 LAB_WORKERS=2 bin/verify` | Run all six suites with another order and two Rails worker processes. |
 
 Run one experiment at a time. Most commands use slot 0. Scheduling uses
 slots 11 and 12, and reuse uses 15. Do not share slots across concurrent runs.

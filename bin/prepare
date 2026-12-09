@@ -1,6 +1,6 @@
 #!/bin/sh
 set -eu
 cd "$(dirname "$0")/.."
-for shop in legacy manual direct service generated; do
+for shop in legacy manual direct service generated hybrid; do
   (cd "$shop" && RAILS_ENV=test bin/rails db:prepare)
 done

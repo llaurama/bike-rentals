@@ -1,0 +1,7 @@
+{"change":"baseline","replay":true,"fake":true,"doc_changed":false,"status":"200","reference_matches":true,"valid":true,"consumer_expectation":true}
+{"change":"missing","replay":true,"fake":true,"doc_changed":true,"status":"200","reference_matches":true,"valid":false,"consumer_expectation":false}
+{"change":"enum","replay":true,"fake":true,"doc_changed":true,"status":"200","reference_matches":true,"valid":false,"consumer_expectation":false}
+{"change":"route","replay":true,"fake":true,"doc_changed":true,"status":"404","reference_matches":false,"valid":false,"consumer_expectation":false}
+{"change":"amount","replay":true,"fake":true,"doc_changed":false,"status":"200","reference_matches":true,"valid":true,"consumer_expectation":false}
+{"change":"timeout","replay":true,"fake":true,"doc_changed":false,"status":"timeout","reference_matches":false,"valid":false,"consumer_expectation":false}
+{"change":"error","replay":true,"fake":true,"doc_changed":false,"status":"503","reference_matches":false,"valid":false,"consumer_expectation":false}
