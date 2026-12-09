@@ -13,6 +13,18 @@ coverage. The insurer must send a deductible. The amount may be null.
 | Which provider changes escape replay? | The fixed fake and recording stayed green through six upstream changes. A live response and a pinned contract exposed a removed field and a new currency. A live call exposed the moved route, timeout and 503. Only the known-booking assertion caught a plausible increase from 5000 to 7500 cents. [Provider matrix](http-trials/provider.jsonl) |
 | What did a generated signature add? | Steep flagged one nil receiver when the caller lost its guard. This used one typed accessor generated from the YAML, a small caller signature and an isolated development dependency. The input parser still needs runtime validation. [Signature experiment](http-trials/README.md) |
 
+## Recommended fixture workflow for this app
+
+Commit generated fixture changes in the same pull request as the business rule
+that caused them. Reviewers can then see which saved records the rule changes.
+In CI, regenerate every scenario and compare it with the committed files. The
+targeted check missed a deleted office invoice. [Freshness trial](fixture-trials/README.md)
+
+For each checkout rule that creates saved state, keep a test that starts a
+fresh booking, runs checkout and asserts the outcome of that rule. In the
+one-cent pricing trial, the saved receipt still passed. The workflow test
+caught the incorrect charge. [Migration trial](migration-trials/README.md)
+
 ## Fixture and migration results
 
 The exporter reproduced all 12 fixture files byte for byte across two fresh
