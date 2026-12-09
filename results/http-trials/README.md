@@ -46,7 +46,8 @@ the response enum. It does not classify compatibility.
 The known-bike expectation required reference COVER-536, USD and 5000 cents.
 Only that comparison detected the plausible wrong amount. A consumer assertion
 of those terms needs a stable test booking agreed with the provider. The live
-probe reads the reference from the HTTP response; it measures the HTTP boundary.
+probe compares the reference from the response with the expected value. It
+does not invoke the checkout client on the loopback connection.
 The previous checkout trial measured database effects. Each change ran once in
 isolation after the baseline, with retries disabled. [Provider observations](provider.jsonl)
 
@@ -79,7 +80,11 @@ bin/ruby-env sh -ec 'cd shared/experiments/http_trials/types && export BUNDLE_GE
 ```
 
 Set `STRICT_RECIPE=1` in the first command's environment inside the container
-to reproduce the recipe failure. To reproduce the incompatible recording:
+to reproduce the recipe failure. In CI, use that exit status to block a stale
+positive setup response. Run the cassette checker on recordings expected to
+describe valid interactions. A mixed cassette like this one needs its
+intentional failure cases checked separately or explicitly accounted for. To
+reproduce the incompatible recording:
 
 ```sh
 bin/ruby-env bundle exec ruby shared/experiments/http_trials/contract.rb shared/test/cassettes/coverage.yml
