@@ -1,0 +1,8 @@
+Baseline: typed producer and both callers pass; five Rails tests pass.
+Single Data record: a plain boolean success? leaves the value typed as Integer or nil.
+wrong success value: Ruby::MethodBodyTypeMismatch
+unknown refusal code: Ruby::ArgumentTypeMismatch
+read value before narrowing: Ruby::NoMethod
+discard controller result: passes Steep; HTTP business test detects the wrong status.
+return wrong allowed code: passes Steep; HTTP business test detects the wrong status.
+Failure inside transaction: passes Steep; desk returns 422; database test detects lost gear.

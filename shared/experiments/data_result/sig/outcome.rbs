@@ -1,0 +1,20 @@
+module PickupResult
+  class Success[out T] < Data
+    def self.new: [A] (A value) -> Success[A]
+    attr_reader value: T
+  end
+  class Failure < Data
+    def self.new: (refusal code) -> instance
+    attr_reader code: refusal
+  end
+  type result[T] = Success[T] | Failure
+  type refusal = :not_found | :rejected
+  def self.call: (Pickup::Save | Pickup::Approve) -> result[Integer]
+end
+
+class ResultPickupsController < PickupController
+  def create: () -> untyped
+end
+class ScheduledCollection
+  def self.call: (reservation_id: Integer, plan_id: Integer) -> (Integer | :not_found | :rejected)
+end

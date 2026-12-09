@@ -1,0 +1,5 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")/.."
+(cd service && RAILS_ENV=test LAB_SLOT=81 bin/rails db:prepare)
+exec ruby shared/experiments/data_result/probe.rb

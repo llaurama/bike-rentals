@@ -1,0 +1,4 @@
+target :pickup_result do
+  signature "sig"
+  check "outcome.rb", "callers.rb"
+end
