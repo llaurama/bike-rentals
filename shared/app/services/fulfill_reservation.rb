@@ -1,5 +1,6 @@
 class FulfillReservation < ApplicationService
-  def initialize(reservation:)
+  def initialize(reservation:, insurance_client: InsuranceClient)
+    @insurance_client = insurance_client
     @reservation = reservation
   end
 
@@ -9,7 +10,7 @@ class FulfillReservation < ApplicationService
 
     bike = @reservation.bike
     if bike.insured_site?
-      reference = InsuranceClient.reference(bike)
+      reference = @insurance_client.reference(bike)
       return failure(:insurance_denied) unless reference.is_a?(String) && reference.present?
     end
 

@@ -4,15 +4,16 @@ The lab already compares [five ways to prepare a rental](results/brownfield/READ
 tracks [six business-rule changes](results/maintenance/README.md), and tests
 [fixture removal in a reused database](results/ownership/README.md).
 
-## Next experiment — the insurance contract
+## Insurance contract
 
-- [ ] **How much can a hand-written OpenAPI contract catch in plain Ruby?**
+- [x] **How much can a hand-written OpenAPI contract catch in plain Ruby?**
   In this repo, define an approved insurance response in OpenAPI YAML. Make
   `deductible_cents` required and nullable. Send checkout a positive amount,
   zero, an explicit JSON null, and a body with the field missing. Agree on what
   checkout should do with an unknown deductible before writing the assertions.
   Compare the current client, an explicit Ruby check, and YAML-based validation.
   Record which inputs each accepts and what happens to the rental in each case.
+  See the [checkout results and reproduction command](results/insurance-contract/README.md).
 
 ## HTTP responses and contract changes
 
