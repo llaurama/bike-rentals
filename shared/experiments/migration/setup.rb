@@ -33,9 +33,9 @@ end
 
 module FreshWorkflow
   def workflow_rental
-    location = Location.create!(name: "Harbor", insurance_required: true)
+    location = Location.create!(name: "Inlet", insurance_required: true)
     bike = Bike.create!(code: "TRIAL", daily_cents: 1800, location:)
-    rider = Rider.create!(name: "Jo")
+    rider = Rider.create!(name: "Kay")
     stub_request(:get, "https://insurance.example.test/coverage/TRIAL")
       .to_return(body: { reference: "POL-TRIAL", deductible_cents: 0 }.to_json)
     reservation = Reserve.call(rider:, bike:, days: 2).value
