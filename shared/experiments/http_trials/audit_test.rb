@@ -32,7 +32,7 @@ Minitest.after_run do
   observed.sort.each { |fields, count| puts JSON.generate([*fields, count]) }
   recipe_failure = observed.any? { |(source, path, _, errors), _| source == "stub" && path == "/coverage/T-7" && errors.any? }
   raise "Current setup stub violates the contract" if ENV["STRICT_RECIPE"] == "1" && recipe_failure
-  raise "Expected all checkout and cassette requests" unless observed.values.sum == 22
+  raise "Expected all checkout and cassette requests" unless observed.values.sum == 23
 end
 
 class CoverageContractRoutesTest < ActiveSupport::TestCase
@@ -40,6 +40,17 @@ class CoverageContractRoutesTest < ActiveSupport::TestCase
 
   test "audit observes the existing service setup stub through checkout" do
     assert_equal "POL-7", open_rental.policy.reference
+  end
+
+  test "the same recipe approval with a JSON type and nullable deductible passes" do
+    reply = { "reference" => "POL-7", "deductible_cents" => nil }.to_json
+    path = "/coverage/T-7"
+    request = stub_request(:get, "https://insurance.example.test#{path}").to_return(
+      headers: { "Content-Type" => "application/json" }, body: reply
+    )
+    assert_equal "POL-7", InsuranceClient.reference(Bike.new(code: "T-7"))
+    assert_requested request, times: 1
+    assert_empty CoverageContract.new.inspect_exchange("get", path, 200, "application/json", reply)
   end
 
   test "rejects wrong request method, path, response status and media type independently" do

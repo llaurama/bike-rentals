@@ -11,14 +11,15 @@ OpenAPI file. One approval passed. The 403 matched a documented status whose
 body has no schema. The deliberate NEW-7 regression failed because the provider
 nested the approval under a new key. That recording belongs in its failure test.
 
-We then observed the actual HTTP calls during 23 Rails tests at seed 42.
-The run passed 130 assertions. It exercised all three cassette interactions,
-18 WebMock calls from the existing contract trial and one call from the service
-setup recipe. The 18 calls contained three each with a positive amount, zero,
+We then observed the actual HTTP calls during 24 Rails tests at seed 42.
+The run passed 134 assertions. It exercised all three cassette interactions,
+18 WebMock calls from the existing contract trial, one call from the service
+setup recipe and one repaired recipe response. The 18 calls contained three each with a positive amount, zero,
 null, a missing field, a string, and a negative amount. The assertions in the
 contract trial distinguish booking from rejection. The recipe issued its rental
 but omitted the JSON media type and the deductible. The strict recipe check
-failed at media selection. Both the standalone cassette check and the strict
+failed at media selection. The same policy reference with an explicit JSON
+media type and null deductible passed the client and schema checks. Both the standalone cassette check and the strict
 recipe check exited nonzero. Four additional controls rejected the wrong method,
 path, status and media type. These counts cover the selected tests.
 
