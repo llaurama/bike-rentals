@@ -1,0 +1,29 @@
+charges.yml:
+  row_1:
+    id: 1
+    rental_id: 1
+    amount_cents: 3900
+payments.yml:
+  row_1:
+    id: 1
+    rental_id: 1
+    provider: legacy
+    status: authorized
+    amount_cents: 3900
+quote_lines.yml:
+  row_1:
+    id: 1
+    quote_id: 1
+    kind: base
+    amount_cents: 3600
+  row_2:
+    id: 2
+    quote_id: 1
+    kind: insurance_fee
+    amount_cents: 300
+quotes.yml:
+  row_1:
+    id: 1
+    rental_id: 1
+    status: finalized
+    total_cents: 3900
