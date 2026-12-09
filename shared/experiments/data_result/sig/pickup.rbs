@@ -1,0 +1,27 @@
+module Pickup
+  class Save
+  end
+  class Approve
+    def self.new: (reservation_id: Integer, plan_id: Integer, extras: KeepExtras) -> instance
+  end
+  class KeepExtras
+  end
+  class Plan
+    def id: () -> Integer
+  end
+  class Update
+    def self.call: (Save | Approve) -> Plan
+  end
+  class Rejected < StandardError
+  end
+  class InvalidInput < StandardError
+  end
+end
+module ActiveRecord
+  class RecordNotFound < StandardError
+  end
+end
+class PickupController
+  def decode: () -> (Pickup::Save | Pickup::Approve)
+  def head: (Symbol) -> untyped
+end
