@@ -1,0 +1,6 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")/../service"
+export LAB_SLOT=81 RAILS_ENV=test
+bin/rails db:prepare
+exec bin/rails test ../shared/experiments/pickup/checkout_test.rb --seed 42

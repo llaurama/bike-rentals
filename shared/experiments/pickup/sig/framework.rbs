@@ -1,0 +1,22 @@
+module ActionController
+  class API
+    def request: () -> _PickupRequest
+    def head: (Symbol) -> untyped
+  end
+end
+interface _PickupRequest
+  def raw_post: () -> String
+end
+module ActiveRecord
+  class RecordNotFound < StandardError
+  end
+end
+module JSON
+  def self.parse: (String) -> untyped
+  class ParserError < StandardError
+  end
+end
+class PickupController < ActionController::API
+  def decode: () -> (Pickup::Save | Pickup::Approve)
+  def create: () -> untyped
+end
