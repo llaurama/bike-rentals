@@ -1,0 +1,9 @@
+{"label":"alone","seed":null,"transactions":false,"results":[[{"file":"read_riders","passed":true}]]}
+{"label":"alone","seed":null,"transactions":false,"results":[[{"file":"write_rider","passed":true}]]}
+{"label":"shuffled","seed":1,"transactions":false,"results":[[{"file":"read_riders","passed":true},{"file":"write_rider","passed":true}]]}
+{"label":"shuffled","seed":2,"transactions":false,"results":[[{"file":"write_rider","passed":true},{"file":"read_riders","passed":false}]]}
+{"label":"shuffled","seed":3,"transactions":false,"results":[[{"file":"write_rider","passed":true},{"file":"read_riders","passed":false}]]}
+{"label":"shuffled","seed":4,"transactions":false,"results":[[{"file":"write_rider","passed":true},{"file":"read_riders","passed":false}]]}
+{"label":"repeated","seed":null,"transactions":false,"results":[[{"file":"read_riders","passed":true},{"file":"write_rider","passed":true},{"file":"read_riders","passed":false},{"file":"write_rider","passed":true}]]}
+{"label":"parallel","seed":null,"transactions":false,"results":[[{"file":"read_riders","passed":true}],[{"file":"write_rider","passed":true}]]}
+{"label":"fixed","seed":null,"transactions":true,"results":[[{"file":"write_rider","passed":true},{"file":"read_riders","passed":true},{"file":"write_rider","passed":true},{"file":"read_riders","passed":true}]]}
