@@ -1,0 +1,155 @@
+#!/usr/bin/env ruby
+require "json"
+require "open3"
+require "tmpdir"
+require "fileutils"
+
+ROOT = File.expand_path("..", __dir__)
+SHOPS = %w[legacy manual direct service generated hybrid]
+WORKLOAD = "../shared/experiments/migration/workload.rb"
+GROUPS = %w[receipt validation report workflow]
+$stdout.sync = true
+
+def record(**row) = puts(JSON.generate(row))
+
+def rails(shop, *args, flags: {})
+  Open3.capture2e({ "RAILS_ENV" => "test", "LAB_SLOT" => "78", "LAB_WORKERS" => nil }.merge(flags),
+                  "bin/rails", *args, chdir: shop)
+end
+
+def run(shop, flags = {}, expected: [])
+  start = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+  output, status = rails(shop, "test", WORKLOAD, "--seed", "42", flags:)
+  wall = Process.clock_gettime(Process::CLOCK_MONOTONIC) - start
+  failures = output.scan(/MigrationWorkload#test_(receipt|validation|report|workflow)_sample_\d+ /).flatten.sort
+  copies = Integer(flags.fetch("TRIAL_COPIES", "1"))
+  count = GROUPS.size * copies
+  unless status.success? == expected.empty? && failures == expected.sort &&
+         output.match?(/^#{count} runs, \d+ assertions, #{expected.size} failures, 0 errors, 0 skips$/)
+    raise "#{shop}: #{output}"
+  end
+  { tests: count, failures:, wall_s: wall.round(4), suite_s: Float(output[/Finished in ([\d.]+)s/, 1]) }
+end
+
+def prepare(shop)
+  output, status = rails(shop, "db:prepare")
+  raise output unless status.success?
+end
+
+def measure
+  SHOPS.each do |shop|
+    prepare(shop)
+    run(shop)
+  end
+  3.times do |i|
+    SHOPS.rotate(i * 2).each do |shop|
+      record(trial: "timing", round: i + 1, shop:, **run(shop, { "TRIAL_COPIES" => "15" }))
+    end
+  end
+end
+
+def replace(path, from, to)
+  old = File.read(path)
+  raise "Missing #{from} in #{path}" unless old.include?(from)
+  File.write(path, old.gsub(from, to))
+end
+
+def snapshot(dir)
+  Dir["#{dir}/test/{trial_setup.rb,setup_rental.rb,fixtures/*.yml}"].to_h do |path|
+    [path.delete_prefix("#{dir}/"), File.read(path)]
+  end
+end
+
+def changed(before, after)
+  (before.keys | after.keys).sort.select { |key| before[key] != after[key] }
+end
+
+def charge_mutation
+  path = "shared/app/services/fulfill_reservation.rb"
+  original = File.read(path)
+  formula = "base = rental.bike.daily_cents * rental.days"
+  replace(path, formula, formula + " + 1")
+  yield
+ensure
+  File.write(path, original)
+end
+
+def migrate
+  FileUtils.cp_r("legacy", "transition")
+  prepare("transition")
+  before = snapshot("transition")
+  ["legacy", "InMemoryValidation", "BulkReport", "FreshWorkflow", "SavedReceipt"].each_with_index do |name, i|
+    next_setup = "transition/test/trial_setup.rb"
+    if i.positive?
+      modules = %w[InMemoryValidation BulkReport FreshWorkflow SavedReceipt].take(i)
+      File.write(next_setup, "module GroupSetup\n" + modules.map { |m| "  prepend #{m}\n" }.join + "end\n")
+    end
+    if name == "SavedReceipt"
+      FileUtils.rm_r("transition/test/fixtures")
+      FileUtils.ln_s("../../generated/test/fixtures", "transition/test/fixtures")
+      FileUtils.cp("generated/test/setup_rental.rb", "transition/test/setup_rental.rb")
+    end
+    after = snapshot("transition")
+    record(trial: "migration", step: name, migrated_groups: i, files: changed(before, after), **run("transition"))
+    charge_mutation do
+      expected = i >= 3 ? ["workflow"] : []
+      record(trial: "migration_price_regression", step: name, **run("transition", {}, expected:))
+    end
+    before = after
+  end
+end
+
+def compare_rule(name, flags, failures)
+  (SHOPS + ["transition"]).each do |shop|
+    record(trial: name, shop:, **run(shop, flags, expected: failures.fetch(shop, [])))
+  end
+end
+
+def releases
+  price_file = "shared/app/services/fulfill_reservation.rb"
+  old_price = "base = rental.bike.daily_cents * rental.days"
+  # Change price in the real service while leaving all test expectations fixed.
+  charge_mutation do
+    compare_rule("price_regression", {}, { "hybrid" => ["workflow"], "transition" => ["workflow"], "service" => %w[receipt workflow] })
+  end
+  replace(price_file, old_price, old_price + " + 200")
+  # Adopt a $2 booking charge as the new rule. Observe stale setup, then repair it.
+  flags = { "TRIAL_PRICE" => "3800" }
+  failures = %w[legacy manual direct generated].to_h { |shop| [shop, %w[receipt workflow]] }
+  failures.merge!("hybrid" => ["receipt"], "transition" => ["receipt"])
+  compare_rule("booking_fee_before_repair", flags, failures)
+  apps = SHOPS + ["transition"]
+  before = apps.to_h { |shop| [shop, snapshot(shop)] }
+  replace("legacy/test/setup_rental.rb", "3600", "3800")
+  replace("direct/test/setup_rental.rb", "3600", "3800")
+  %w[charges quotes quote_lines payments].each do |table|
+    replace("manual/test/fixtures/#{table}.yml", "3600", "3800")
+  end
+  output, status = rails("generated", "runner", "-e", "test", "generate.rb")
+  raise output unless status.success?
+  apps.each do |shop|
+    record(trial: "booking_fee_repaired", shop:, files: changed(before.fetch(shop), snapshot(shop)), **run(shop, flags))
+  end
+  late = "@late_days * @rental.bike.daily_cents"
+  replace("shared/app/services/return_bike.rb", late, "(@late_days > 30 ? @late_days - 1 : @late_days) * @rental.bike.daily_cents")
+  compare_rule("late_fee_relief", flags.merge("TRIAL_LATE_DAYS" => "30"), {})
+end
+
+Dir.chdir(ROOT)
+case ARGV
+when ["timing"]
+  measure
+when ["changes"]
+  Dir.mktmpdir("bike-migration") do |root|
+    system("tar", "--exclude=tmp", "--exclude=log", "--exclude=coverage", "-cf", "#{root}/source.tar",
+           "Gemfile", "Gemfile.lock", "shared", *SHOPS, exception: true)
+    Dir.chdir(root) do
+      system("tar", "-xf", "source.tar", exception: true)
+      SHOPS.each { |shop| prepare(shop) }
+      migrate
+      releases
+    end
+  end
+else
+  abort "Use bin/migration-trials timing or changes"
+end
