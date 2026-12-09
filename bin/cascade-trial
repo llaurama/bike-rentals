@@ -1,0 +1,6 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")/../service"
+export RAILS_ENV=test LAB_SLOT=82
+bin/rails db:prepare >&2
+exec bin/rails runner ../shared/experiments/cascade/run.rb
