@@ -1,0 +1,4 @@
+target :insurance do
+  signature "sig"
+  check "label.rb"
+end
