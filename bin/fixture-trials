@@ -1,0 +1,18 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")/../generated"
+export RAILS_ENV=test
+selection=${1:-all}
+case "$selection" in
+  all|generation|reuse|selective|startup) ;;
+  *) echo "Unknown fixture trial: $selection" >&2; exit 2 ;;
+esac
+for slot in 71 72; do
+  LAB_SLOT=$slot bin/rails db:prepare >&2
+done
+export LAB_SLOT=71
+for trial in generation reuse selective startup; do
+  if [ "$selection" = all ] || [ "$selection" = "$trial" ]; then
+    bin/rails runner "../shared/experiments/fixtures/$trial.rb"
+  fi
+done
