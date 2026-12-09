@@ -1,0 +1,4 @@
+target :pickup do
+  signature "sig"
+  check "controller.rb", "workflow.rb", "payload.rb"
+end

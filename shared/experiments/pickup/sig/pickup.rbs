@@ -1,0 +1,31 @@
+module Pickup
+  class KeepExtras
+  end
+  class Extra
+    def self.new: (id: Integer?, kind: String, quantity: Integer) -> instance
+  end
+  class ReplaceExtras
+    def self.new: (Array[Extra]) -> instance
+  end
+  type extras = KeepExtras | ReplaceExtras
+  class Save
+    def self.new: (reservation_id: Integer, plan_id: Integer, extras: extras) -> instance
+  end
+  class Approve
+    def self.new: (reservation_id: Integer, plan_id: Integer, extras: extras) -> instance
+  end
+  class InvalidInput < StandardError
+  end
+  class Rejected < StandardError
+  end
+  module Payload
+    def self.integer: (untyped) -> Integer
+    def self.extras: (Hash[untyped, untyped]) -> extras
+  end
+  class Update
+    def self.call: (Save | Approve) -> untyped
+  end
+  class ScheduledPickup
+    def self.call: (reservation_id: Integer, plan_id: Integer) -> untyped
+  end
+end

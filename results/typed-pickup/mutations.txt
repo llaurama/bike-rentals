@@ -1,0 +1,10 @@
+Original: 11 runs, 51 assertions, 0 failures, 0 errors, 0 skips
+Case 1: typed=InsufficientKeywordArguments loose=pass runtime=1 runs, 0 assertions, 0 failures, 1 errors, 0 skips
+Case 2: typed=ArgumentTypeMismatch loose=pass runtime=1 runs, 7 assertions, 0 failures, 0 errors, 0 skips
+Case 3: typed=ArgumentTypeMismatch loose=pass runtime=1 runs, 0 assertions, 0 failures, 1 errors, 0 skips
+Case 4: typed=ArgumentTypeMismatch loose=pass runtime=1 runs, 0 assertions, 0 failures, 1 errors, 0 skips
+Case 5: typed=pass loose=pass runtime=1 runs, 2 assertions, 1 failures, 0 errors, 0 skips
+Case 6: typed=pass loose=pass runtime=1 runs, 1 assertions, 1 failures, 0 errors, 0 skips
+Case 7: typed=pass loose=pass runtime=1 runs, 1 assertions, 1 failures, 0 errors, 0 skips
+Case 8: typed=pass loose=pass runtime=1 runs, 2 assertions, 1 failures, 0 errors, 0 skips
+Case 9: typed=ArgumentTypeMismatch loose=pass runtime=1 runs, 0 assertions, 0 failures, 1 errors, 0 skips

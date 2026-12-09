@@ -19,6 +19,7 @@ the original $36 price after the shop raises its rate.
 | [hybrid](hybrid/test/trial_setup.rb) | Saved receipts, in-memory validation inputs, bulk report rows and fresh checkout through real services. |
 
 Read the [experiment report](results/backlog-experiments.md) for findings across the full backlog.
+See the [typed pickup orchestrator trial](results/typed-pickup/README.md) for a controller and an automated caller that share a write operation.
 Start with the [results and tradeoffs](results/brownfield/README.md).
 Read the [maintenance experiment](results/maintenance/README.md) for the cost of six successive changes. Run it with `bin/lab bin/maintenance`.
 See [what happens when a fixture file disappears](results/ownership/README.md). Run it with `bin/lab bin/ownership`.
